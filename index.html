@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhisperWave | Pro Lab v9.1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #ff3e60; --bg: #0b0b0b; --card: #1c1c1e; --text: #ffffff; --accent: #00ff88; --shadow: 0 10px 40px rgba(0,0,0,0.6); }
+        body.theme-royal { --primary: #7000ff; --bg: #0d011a; }
+        body.theme-sunset { --primary: #ff8c00; --bg: #1a0f00; }
+        body.theme-emerald { --primary: #00c853; --bg: #001207; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+        
+        #main-loader { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .spinner { width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .container { width: 100%; max-width: 420px; margin: auto; padding: 20px; padding-bottom: 100px; }
+        .hidden { display: none !important; }
+
+        .ngl-card { background: var(--card); border-radius: 30px; padding: 25px; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .btn-ngl { width: 100%; padding: 18px; border-radius: 22px; border: none; font-weight: 800; cursor: pointer; background: var(--primary); color: white; font-size: 15px; letter-spacing: 0.5px; }
+        
+        .home-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; }
+        .profile-pill { display: flex; align-items: center; gap: 12px; background: var(--card); padding: 8px 15px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.1); }
+        .settings-circle { width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 50%; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); }
+
+        .share-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
+        .share-btn { height: 50px; border-radius: 18px; border: none; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; cursor: pointer; }
+        .wa { background: #25D366; } .fb { background: #1877F2; } .sn { background: #FFFC00; color: #000; }
+
+        .history-label { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; padding-left: 10px; }
+        .msg-bubble { background: var(--card); padding: 20px; border-radius: 25px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.03); }
+        
+        .overlay { position: fixed; inset: 0; background: var(--bg); z-index: 1000; transform: translateY(100%); padding: 30px; overflow-y: auto; }
+        .overlay.active { transform: translateY(0); }
+
+        .clickable-info { cursor: pointer; transition: 0.2s; }
+        .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+        .theme-dot { height: 45px; border-radius: 12px; cursor: pointer; border: 3px solid transparent; }
+        .theme-dot.active { border-color: white; }
+
+        input, textarea, select { width: 100%; padding: 18px; border-radius: 18px; border: none; background: #2c2c2e; color: white; font-size: 15px; margin-top: 8px; outline: none; }
+        #capture-zone { position: absolute; left: -9999px; width: 450px; padding: 60px; text-align: center; color: white; }
+    </style>
+</head>
+<body id="main-body">
+
+<div id="main-loader">
+    <div class="spinner"></div>
+    <p style="margin-top:20px; font-weight:800; font-size:10px; letter-spacing:3px; opacity:0.5;">ANONY'X DEV BURKINA</p>
+</div>
+
+<div class="container">
+    <div id="view-inbox" class="hidden">
+        <div class="home-header">
+            <div class="profile-pill">
+                <img id="my-avatar" src="" style="width:32px; height:32px; border-radius:50%;">
+                <span id="my-username-display" style="font-weight:800; font-size:14px;"></span>
+            </div>
+            <div class="settings-circle" onclick="toggleOverlay('settings-panel', true)">
+                <i class="fas fa-sliders-h"></i>
+            </div>
+        </div>
+
+        <div class="ngl-card">
+            <h3 style="font-size:18px; font-weight:800; margin-bottom:5px;">Lien du Lab</h3>
+            <p style="font-size:12px; opacity:0.5; margin-bottom:20px;">Partage pour tester l'anonymat</p>
+            <button class="btn-ngl" style="background:white; color:black;" onclick="copyLink()">COPIER LE LIEN 🔗</button>
+            <div class="share-row">
+                <button class="share-btn wa" onclick="smartShare('whatsapp')"><i class="fab fa-whatsapp"></i></button>
+                <button class="share-btn fb" onclick="smartShare('facebook')"><i class="fab fa-facebook-f"></i></button>
+                <button class="share-btn sn" onclick="smartShare('snapchat')"><i class="fab fa-snapchat-ghost"></i></button>
+            </div>
+        </div>
+
+        <button class="btn-ngl" style="background:var(--accent); color:black; margin-bottom:30px;" onclick="switchView('random')">
+            <i class="fas fa-dice"></i> DÉLIRIUM CHAT
+        </button>
+
+        <div class="history-label">Boîte de réception</div>
+        <div id="msg-container"></div>
+    </div>
+
+    <div id="view-send" class="hidden">
+        <div class="ngl-card" style="background:white; color:black; text-align:center; padding-top:40px;">
+            <img id="t-avatar" src="" style="width:80px; height:80px; border-radius:50%; margin-bottom:15px; border:4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+            <div style="font-weight:900; font-size:20px; margin-bottom:20px;">@<span id="t-username"></span></div>
+            <textarea id="msg-text" placeholder="Écris ton message anonyme..." style="background:#f2f2f7; color:black; height:150px; text-align:center;"></textarea>
+            <button class="btn-ngl" style="background:black;" onclick="sendMsg()">ENVOYER 🚀</button>
+        </div>
+    </div>
+
+    <div id="view-login" class="hidden">
+        <div class="ngl-card" style="text-align:center;">
+            <h2>Lab Access</h2>
+            <input type="email" id="l-email" placeholder="Email">
+            <input type="password" id="l-pass" placeholder="Mot de passe">
+            <button class="btn-ngl" onclick="login()">CONNEXION</button>
+        </div>
+    </div>
+
+    <div id="view-random" class="hidden">
+        <div class="ngl-card" style="text-align:center;">
+            <h2>🎲 Délirium Chat</h2>
+            <textarea id="random-msg-text" placeholder="Message au hasard..."></textarea>
+            <button class="btn-ngl" onclick="sendRandomMsg()" style="background:var(--accent); color:black; margin-top:15px;">LANCER</button>
+            <p onclick="switchView('inbox')" style="margin-top:20px; cursor:pointer; opacity:0.5;">RETOUR</p>
+        </div>
+    </div>
+</div>
+
+<div id="settings-panel" class="overlay">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <h2 style="font-weight:900;">Réglages</h2>
+        <i class="fas fa-times fa-lg" onclick="toggleOverlay('settings-panel', false)"></i>
+    </div>
+    <div class="ngl-card clickable-info" onclick="alert('BUT : Étudier l\'anonymat au Burkina Faso.')">
+        <p style="font-weight:800; color:var(--primary); font-size:12px;">MISSION DU LAB ℹ️</p>
+        <p style="font-size:13px; opacity:0.7;">Clique pour voir le but du projet.</p>
+    </div>
+    <div class="ngl-card clickable-info" onclick="alert('CRÉATEUR : Anony\'X Dev Burkina.')">
+        <p style="font-weight:800; color:var(--accent); font-size:12px;">LE CRÉATEUR 👨‍💻</p>
+        <p style="font-size:13px; opacity:0.7;">Anony'X Dev Burkina.</p>
+    </div>
+    <div class="theme-grid" style="margin-bottom:20px;">
+        <div class="theme-dot" onclick="setTheme('default', this)" style="background:#ff3e60;"></div>
+        <div class="theme-dot" onclick="setTheme('royal', this)" style="background:#7000ff;"></div>
+        <div class="theme-dot" onclick="setTheme('sunset', this)" style="background:#ff8c00;"></div>
+        <div class="theme-dot" onclick="setTheme('emerald', this)" style="background:#00c853;"></div>
+    </div>
+    <button class="btn-ngl" style="background:#ff4444; margin-bottom:12px;" onclick="deleteAllMessages()">VIDER L'INBOX</button>
+    <button class="btn-ngl" style="background:#333;" onclick="logout()">DÉCONNEXION</button>
+</div>
+
+<div id="capture-zone">
+    <div style="font-size:14px; border-bottom:2px solid white; padding-bottom:15px; margin-bottom:30px; font-weight:800;">WHISPERWAVE LAB</div>
+    <h2 id="capture-text" style="font-size:36px; font-weight:800;"></h2>
+    <div style="margin-top:60px; font-size:14px;">PAR ANONY'X DEV BURKINA</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, get, set, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const config = {
+        apiKey: "AIzaSyApUxzvh01rLFkELxI65dKpBE6uEaRBrIQ",
+        authDomain: "moneyfusion-epargne.firebaseapp.com",
+        databaseURL: "https://moneyfusion-epargne-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "moneyfusion-epargne",
+        storageBucket: "moneyfusion-epargne.firebasestorage.app",
+        messagingSenderId: "973553072578",
+        appId: "1:973553072578:web:7c0a31b4b6dc3f6ffb3e5b"
+    };
+
+    const app = initializeApp(config);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    window.onload = () => { setTimeout(() => { document.getElementById('main-loader').style.display = 'none'; }, 1000); };
+    window.toggleOverlay = (id, s) => document.getElementById(id).classList.toggle('active', s);
+    window.switchView = (v) => {
+        document.querySelectorAll('.container > div').forEach(el => el.classList.add('hidden'));
+        document.getElementById('view-' + v).classList.remove('hidden');
+    };
+
+    onAuthStateChanged(auth, user => {
+        const uId = new URLSearchParams(window.location.search).get('u');
+        if(uId) { switchView('send'); loadTarget(uId); }
+        else if (user) { loadProfile(user.uid); }
+        else { switchView('login'); }
+    });
+
+    // --- CORRECTION : AJOUT DE LOADTARGET ---
+    function loadTarget(uid) {
+        get(ref(db, `users/${uid}`)).then(s => {
+            if(s.exists()){
+                document.getElementById('t-username').textContent = s.val().username;
+                document.getElementById('t-avatar').src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.val().avatar}`;
+            }
+        });
+    }
+
+    function loadProfile(uid) {
+        get(ref(db, `users/${uid}`)).then(s => {
+            switchView('inbox');
+            document.getElementById('my-username-display').textContent = "@" + s.val().username;
+            document.getElementById('my-avatar').src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.val().avatar}`;
+            loadInbox(uid);
+        });
+    }
+
+    window.smartShare = (platform) => {
+        const link = window.location.origin + window.location.pathname + "?u=" + auth.currentUser.uid;
+        const text = "Envoie-moi un message anonyme ! 🤫\n" + link;
+        navigator.clipboard.writeText(link).then(() => {
+            if(platform === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+            if(platform === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`);
+            if(platform === 'snapchat') { alert("Lien copié ! Colle-le dans ta story."); window.location.href = "snapchat://"; }
+        });
+    };
+
+    window.sendMsg = () => {
+        const t = document.getElementById('msg-text').value;
+        const uId = new URLSearchParams(window.location.search).get('u');
+        if(!t) return;
+        push(ref(db, `ngl_messages/${uId}`), { text: t, time: Date.now() }).then(() => {
+            alert("Envoyé !"); window.location.href = "index.html";
+        });
+    };
+
+    function loadInbox(uid) {
+        onValue(ref(db, `ngl_messages/${uid}`), snap => {
+            const cont = document.getElementById('msg-container'); cont.innerHTML = "";
+            snap.forEach(m => {
+                const div = document.createElement('div');
+                div.className = "msg-bubble";
+                div.innerHTML = `<p style="font-weight:700; margin-bottom:10px;">${m.val().text}</p><button class="btn-ngl" style="padding:10px; font-size:10px; background:#222" onclick="downloadMsg('${m.val().text.replace(/'/g, "\\'")}')">CAPTURE 📸</button>`;
+                cont.prepend(div);
+            });
+        });
+    }
+
+    window.downloadMsg = (text) => {
+        const zone = document.getElementById('capture-zone');
+        document.getElementById('capture-text').textContent = text;
+        zone.style.backgroundColor = getComputedStyle(document.body).getPropertyValue('--primary');
+        html2canvas(zone).then(canvas => {
+            const link = document.createElement('a');
+            link.download = "Secret.png"; link.href = canvas.toDataURL(); link.click();
+        });
+    };
+
+    window.setTheme = (t, el) => {
+        document.getElementById('main-body').className = (t === 'default') ? '' : 'theme-' + t;
+        document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+        if(el) el.classList.add('active');
+        localStorage.setItem('ww-theme', t);
+    };
+
+    window.copyLink = () => {
+        const link = window.location.origin + window.location.pathname + "?u=" + auth.currentUser.uid;
+        navigator.clipboard.writeText(link); alert("Lien copié !");
+    };
+
+    window.login = () => { signInWithEmailAndPassword(auth, document.getElementById('l-email').value, document.getElementById('l-pass').value); };
+    window.logout = () => signOut(auth).then(() => location.reload());
+    window.deleteAllMessages = () => { if(confirm("Vider l'inbox ?")) remove(ref(db, `ngl_messages/${auth.currentUser.uid}`)); };
+</script>
+</body>
+</html>
